@@ -1,4 +1,4 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
 export type Doc = { file: string; title: string; norm: string; compact: string; tokens: string[] };
@@ -43,8 +43,22 @@ async function build(): Promise<Index> {
   return { docs, byFile: new Map(docs.map((d) => [d.file, d])), catalog };
 }
 
-const g = globalThis as { __memegridIndex?: Promise<Index> };
-export const getIndex = () => (g.__memegridIndex ??= build());
+// Rebuild automatically when the data files change, so catalog updates need no restart.
+async function stamp() {
+  const times = await Promise.all(
+    ["catalog.json", "titles.json", "extra-titles.json"].map((f) =>
+      stat(path.join(root, "data", f)).then((s) => s.mtimeMs, () => 0),
+    ),
+  );
+  return times.join(":");
+}
+
+const g = globalThis as { __memegridIndex?: { stamp: string; index: Promise<Index> } };
+export async function getIndex() {
+  const s = await stamp();
+  if (g.__memegridIndex?.stamp !== s) g.__memegridIndex = { stamp: s, index: build() };
+  return g.__memegridIndex.index;
+}
 export const resetIndex = () => {
   g.__memegridIndex = undefined;
 };
