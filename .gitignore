@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# downloaded sounds (large; re-create with the crawl scripts)
+/public/sounds/
