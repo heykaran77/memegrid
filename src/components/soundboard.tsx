@@ -12,6 +12,7 @@ import {
   IconSearch,
   IconStar,
   IconStarFilled,
+  IconMapPin,
   IconTrophy,
   IconWorld,
   IconX,
@@ -32,12 +33,24 @@ const TABS: { id: string; label: string; icon: ComponentType<{ className?: strin
   { id: "all", label: "All", icon: IconLayoutGrid },
   { id: "popular", label: "Popular", icon: IconTrophy },
   { id: "trending", label: "Trending", icon: IconFlame },
+  { id: "india", label: "Popular in India", icon: IconMapPin },
   { id: "recent", label: "Recent", icon: IconClock },
   { id: "favorites", label: "Favorites", icon: IconStar },
 ];
 
 const srcOf = (file: string, remote: boolean) =>
   remote ? REMOTE + encodeURIComponent(file) : `/sounds/${encodeURIComponent(file)}`;
+
+function postUsage(body: { file?: string; favorites?: string[] }) {
+  fetch("/api/usage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+const syncFavorites = (favorites: string[]) => postUsage({ favorites });
 
 function Bars() {
   return (
@@ -103,6 +116,7 @@ export function Soundboard({ total, categories }: { total: number; categories: s
       saved = JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]");
     } catch {}
     queueMicrotask(() => setFavs(new Set(saved)));
+    if (saved.length) syncFavorites(saved);
   }, []);
 
   useEffect(() => {
@@ -146,13 +160,13 @@ export function Soundboard({ total, categories }: { total: number; categories: s
     }
   };
 
-  const toggleFav = (file: string) =>
-    setFavs((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(file)) next.add(file);
-      localStorage.setItem(FAV_KEY, JSON.stringify([...next]));
-      return next;
-    });
+  const toggleFav = (file: string) => {
+    const next = new Set(favs);
+    if (!next.delete(file)) next.add(file);
+    localStorage.setItem(FAV_KEY, JSON.stringify([...next]));
+    syncFavorites([...next]);
+    setFavs(next);
+  };
 
   const mark = (file: string, on: boolean) =>
     setActive((prev) => {
@@ -173,6 +187,7 @@ export function Soundboard({ total, categories }: { total: number; categories: s
     audio.onerror = done;
     playing.current.set(file, audio);
     mark(file, true);
+    if (!remote) postUsage({ file });
     audio.play().catch(done);
   }, []);
 
@@ -258,7 +273,7 @@ export function Soundboard({ total, categories }: { total: number; categories: s
             <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{total}</span>
           </div>
 
-          <ul className="order-3 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
+          <ul className="order-3 flex w-full gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:w-auto [&::-webkit-scrollbar]:hidden">
             {TABS.map(({ id, label, icon: Icon }) => {
               const on = view.kind === "tab" && view.id === id;
               return (
@@ -305,7 +320,7 @@ export function Soundboard({ total, categories }: { total: number; categories: s
           </div>
         </nav>
 
-        <div className="mx-auto flex w-full max-w-6xl gap-1.5 overflow-x-auto px-4 pb-3">
+        <div className="mx-auto flex w-full max-w-6xl gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {categories.map((c) => {
             const on = view.kind === "cat" && view.id === c;
             return (

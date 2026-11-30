@@ -1,16 +1,14 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { resetIndex } from "@/lib/catalog";
+import { isSameOrigin } from "@/lib/guard";
 import { REMOTE_HOST } from "@/lib/remote";
 
 const NAME = /^[a-z0-9][a-z0-9._-]{0,150}\.mp3$/i;
 const MAX_BYTES = 10 * 1024 * 1024;
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== request.headers.get("host")) {
-    return Response.json({ error: "forbidden" }, { status: 403 });
-  }
+  if (!isSameOrigin(request)) return Response.json({ error: "forbidden" }, { status: 403 });
   const { file, title } = (await request.json().catch(() => ({}))) as { file?: string; title?: string };
   if (!file || !NAME.test(file)) return Response.json({ error: "bad file" }, { status: 400 });
 

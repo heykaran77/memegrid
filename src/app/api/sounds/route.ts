@@ -1,7 +1,9 @@
 import { getIndex, type Doc } from "@/lib/catalog";
 import { search } from "@/lib/search";
+import { pruneIfDue } from "@/lib/usage";
 
 export async function GET(request: Request) {
+  void pruneIfDue().catch(() => {});
   const sp = new URL(request.url).searchParams;
   const view = sp.get("view") ?? "all";
   const q = sp.get("q") ?? "";

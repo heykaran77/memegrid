@@ -2,11 +2,11 @@ import json, urllib.parse as up
 
 # Builds data/titles.json and data/catalog.json from crawl.py output in /tmp/mi.
 SRC = "/tmp/mi"
-LIST_MAP = {"best_of_all_time": "popular", "trending": "trending", "trending/in": "trending", "index/in": "trending", "recent": "recent"}
+LIST_MAP = {"best_of_all_time": "popular", "trending": "trending", "trending/in": "india", "index/in": "india", "recent": "recent"}
 
 titles = json.load(open(f"{SRC}/titles.json"))
 pages = json.load(open(f"{SRC}/pages.json"))
-cats, lists = {}, {"popular": [], "trending": [], "recent": []}
+cats, lists = {}, {"popular": [], "trending": [], "recent": [], "india": []}
 for url, files in pages.items():
     path = url.partition("/en/")[2].partition("?")[0].rstrip("/")
     if path.startswith("categories/"):
